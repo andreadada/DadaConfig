@@ -111,4 +111,37 @@ class VersionedResourcesTest {
         assertEquals("direct", read(model()));
         assertFalse(Files.exists(model().getParent().resolve("invalid.json")));
     }
+
+    @Test void listingExcludesIncompatibleGroupsButKeepsCustomFiles() throws IOException {
+        Path jar = archive();
+        Path root = model().getParent();
+        Path old = root.resolve("older/generator.json");
+        Path active = root.resolve("newer/custom.json");
+        Path custom = root.resolve("my_models/extra.json");
+        for (Path file : new Path[]{old, active, custom, model()}) {
+            Files.createDirectories(file.getParent());
+            Files.write(file, "user".getBytes(StandardCharsets.UTF_8));
+        }
+        Collection<File> selected = VersionedResources.listApplicable(
+                "blockdisplay", jar.toFile(), temp.resolve("data").toFile(), "26.3");
+        assertTrue(selected.contains(active.toFile()));
+        assertTrue(selected.contains(custom.toFile()));
+        assertTrue(selected.contains(model().toFile()));
+        assertFalse(selected.contains(old.toFile()));
+        assertTrue(Files.exists(old));
+        assertEquals(model().toFile(), selected.iterator().next());
+    }
+
+    @Test void listingFiltersNestedGroupsEvenWhenAlreadyExtracted() throws IOException {
+        Map<String, String> entries = new LinkedHashMap<>();
+        entries.put("blockdisplay/group/config.properties", "pattern=26[.]3");
+        entries.put("blockdisplay/group/nested/config.properties", "pattern=26[.]2");
+        Path jar = archive(entries);
+        Path nested = model().getParent().resolve("group/nested/custom.json");
+        Files.createDirectories(nested.getParent());
+        Files.write(nested, "custom".getBytes(StandardCharsets.UTF_8));
+        assertTrue(VersionedResources.listApplicable("blockdisplay", jar.toFile(),
+                temp.resolve("data").toFile(), "26.3").isEmpty());
+        assertTrue(Files.exists(nested));
+    }
 }
