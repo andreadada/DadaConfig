@@ -227,13 +227,13 @@ public class IncConfigSection extends ConfigSection{
     @Nullable
     @Override
     public Location getLocation(@NotNull String path) {
-        return configurationSection.getLocation(path);
+        return getLocation(path, null);
     }
 
     @Nullable
     @Override
     public Location getLocation(@NotNull String path, @Nullable Location def) {
-        return configurationSection.getLocation(path, def);
+        return getObject(path, Location.class, def);
     }
 
     @Override
@@ -291,25 +291,26 @@ public class IncConfigSection extends ConfigSection{
     @Nullable
     @Override
     public <T> T getObject(@NotNull String path, @NotNull Class<T> clazz) {
-        return configurationSection.getObject(path, clazz);
+        return getObject(path, clazz, null);
     }
 
     @Nullable
     @Override
     public <T> T getObject(@NotNull String path, @NotNull Class<T> clazz, @Nullable T def) {
-        return configurationSection.getObject(path, clazz, def);
+        Object value = configurationSection.get(path);
+        return clazz.isInstance(value) ? clazz.cast(value) : def;
     }
 
     @Nullable
     @Override
     public <T extends ConfigurationSerializable> T getSerializable(@NotNull String path, @NotNull Class<T> clazz) {
-        return configurationSection.getSerializable(path, clazz);
+        return getObject(path, clazz);
     }
 
     @Nullable
     @Override
     public <T extends ConfigurationSerializable> T getSerializable(@NotNull String path, @NotNull Class<T> clazz, @Nullable T def) {
-        return configurationSection.getSerializable(path, clazz, def);
+        return getObject(path, clazz, def);
     }
 
     @Nullable

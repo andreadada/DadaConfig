@@ -80,24 +80,34 @@ public class ConfigSection extends YamlConfiguration {
             sect.set("pitch", location.getPitch());
         });
 
-        readers.put(Particle.class, (sect, path, parameters)->{
+        registerOptionalEnum(readers, "org.bukkit.Particle", ConfigSection.class.getClassLoader());
 
-            Particle particle;
-            try{
 
-                Optional<String> optParticle = sect.read(String.class, path);
-                if(!optParticle.isPresent()){ return Optional.empty(); }
+    }
 
-                particle = Particle.valueOf(optParticle.get());
-            }catch (Exception e){
+    /** Optional Bukkit enum types must not be resolved on older servers. */
+    static boolean registerOptionalEnum(Map<Class<?>, ConfigurationReader<?>> registry, String name, ClassLoader loader) {
+        try {
+            Class<?> type = Class.forName(name, false, loader);
+            if (!type.isEnum()) return false;
+            registerEnum(registry, type.asSubclass(Enum.class));
+            return true;
+        } catch (ClassNotFoundException | LinkageError unavailable) {
+            return false;
+        }
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void registerEnum(Map<Class<?>, ConfigurationReader<?>> registry, Class<? extends Enum> type) {
+        registry.put(type, (section, path, parameters) -> {
+            Optional<String> value = section.read(String.class, path);
+            if (!value.isPresent()) return Optional.empty();
+            try {
+                return Optional.of(Enum.valueOf(type, value.get()));
+            } catch (IllegalArgumentException invalid) {
                 return Optional.empty();
             }
-
-            return Optional.of(particle);
         });
-
-
-
     }
 
     public static <T> void register(Class<T> clazz, ConfigurationParser<T> parser){
